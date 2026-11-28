@@ -27,6 +27,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Pinned to the version this project was built with (newer Flutter needs a newer Gradle).
+          flutter-version: '3.35.6'
           cache: true
 
       - run: flutter pub get
