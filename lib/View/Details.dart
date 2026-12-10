@@ -57,14 +57,18 @@ class _DetailsScreenState extends State<DetailsScreen> {
   Widget build(BuildContext context) {
     final double progress = _calculateOverallProgress();
     final int percentage = (progress * 100).toInt();
-    
-    // جعل الـ Padding الأفقي نسبيًا
-    final double horizontalPadding = MediaQuery.of(context).size.width * 0.05;
+
+    final double screenWidth = MediaQuery.of(context).size.width;
+    // حافة أفقية نسبية، ولا يزيد عرض البطاقات عن 800 في الشاشات العريضة
+    // حتى تبقى أسطر الذكر مريحة للقراءة.
+    const double maxContentWidth = 800;
+    final double horizontalPadding = screenWidth > maxContentWidth / 0.9
+        ? (screenWidth - maxContentWidth) / 2
+        : screenWidth * 0.05;
 
     return Scaffold(
-      appBar: _buildAppBar(percentage), 
+      appBar: _buildAppBar(percentage, progress),
       body: ListView.builder(
-        // استخدام الـ Padding النسبي
         padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 20),
         itemCount: widget.category.azkarList.length,
         itemBuilder: (context, index) {
@@ -79,75 +83,71 @@ class _DetailsScreenState extends State<DetailsScreen> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar(int percentage) {
-    // الحصول على اللون الأساسي لضمان توحيد الألوان
-    final Color primaryColor = Theme.of(context).colorScheme.primary; 
-    final bool isTablet = MediaQuery.of(context).size.width > 600;
+  PreferredSizeWidget _buildAppBar(int percentage, double progress) {
+    final Color primaryColor = Theme.of(context).colorScheme.primary;
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final bool isTablet = screenWidth > 600;
+    // في الهواتف الضيقة يظهر زر إعادة التعيين كأيقونة فقط
+    // حتى يبقى مكان كافٍ لاسم الفئة.
+    final bool isNarrow = screenWidth < 420;
 
     return AppBar(
-      automaticallyImplyLeading: false, 
       elevation: 0,
       backgroundColor: Colors.transparent,
-      title: Row(
-        children: [
-          // 1. زر العودة
-          IconButton(
-            icon: const Icon(Icons.arrow_back_ios, color: Colors.black, size: 20),
-            onPressed: () => Navigator.pop(context),
-          ),
-
-          // 2. اسم الفئة - داخل Expanded لحل مشكلة الـ Overflow
-          Expanded( 
-            child: Text(
-              widget.category.title,
-              style: TextStyle(
-                // حجم خط متجاوب
-                fontSize: isTablet ? 30 : 24,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
-              overflow: TextOverflow.ellipsis, 
-            ),
-          ),
-          
-          const SizedBox(width: 10),
-
-          // 3. عرض النسبة المئوية
-          Text(
-            '${percentage}%',
-            style: TextStyle(
-              // حجم خط متجاوب
-              fontSize: isTablet ? 22 : 18,
-              fontWeight: FontWeight.w600,
-              // يستخدم اللون الجديد عند الاكتمال
-              color: percentage == 100 ? primaryColor : Colors.orange, 
-            ),
-          ),
-        ],
+      titleSpacing: 0,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_ios, color: Colors.black, size: 20),
+        tooltip: 'رجوع',
+        onPressed: () => Navigator.pop(context),
+      ),
+      title: Text(
+        widget.category.title,
+        style: TextStyle(
+          fontSize: isTablet ? 30 : (isNarrow ? 20 : 24),
+          fontWeight: FontWeight.bold,
+          color: Colors.black,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
       actions: [
-        // 4. زر "إعادة تعيين الكل" - يستخدم اللون الجديد
-        TextButton.icon(
-          onPressed: _resetAllAzkar,
-          icon: Icon(Icons.refresh, color: primaryColor, size: isTablet ? 30 : 24),
-          label: Text(
-            'إعادة تعيين الكل',
+        Center(
+          child: Text(
+            '$percentage%',
             style: TextStyle(
-              color: primaryColor, 
-              fontWeight: FontWeight.bold,
-              fontSize: isTablet ? 18 : 14,
+              fontSize: isTablet ? 22 : 18,
+              fontWeight: FontWeight.w600,
+              color: percentage == 100 ? primaryColor : Colors.orange,
             ),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 4),
+        if (isNarrow)
+          IconButton(
+            onPressed: _resetAllAzkar,
+            tooltip: 'إعادة تعيين الكل',
+            icon: Icon(Icons.refresh, color: primaryColor, size: 26),
+          )
+        else
+          TextButton.icon(
+            onPressed: _resetAllAzkar,
+            icon: Icon(Icons.refresh, color: primaryColor, size: isTablet ? 30 : 24),
+            label: Text(
+              'إعادة تعيين الكل',
+              style: TextStyle(
+                color: primaryColor,
+                fontWeight: FontWeight.bold,
+                fontSize: isTablet ? 18 : 14,
+              ),
+            ),
+          ),
+        const SizedBox(width: 8),
       ],
-      // شريط التقدم الخطي 
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(4.0),
         child: LinearProgressIndicator(
-          value: _calculateOverallProgress(),
+          value: progress,
           backgroundColor: Colors.grey[300],
-          // استخدام اللون الأساسي الجديد هنا
           color: primaryColor,
         ),
       ),
@@ -175,13 +175,16 @@ class AzkarCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color primaryColor = Theme.of(context).colorScheme.primary;
     final Color completedColor = primaryColor.withOpacity(0.4); 
-    final bool isTablet = MediaQuery.of(context).size.width > 600;
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final bool isTablet = screenWidth > 600;
+    final bool isSmallPhone = screenWidth < 360;
 
     // تحديد الأحجام بشكل متجاوب
-    final double cardPadding = isTablet ? 30 : 20;
-    final double fontSize = isTablet ? 26 : 22;
-    final double buttonSize = isTablet ? 65 : 55;
-    final double iconSize = isTablet ? 32 : 28;
+    final double cardPadding = isTablet ? 30 : (isSmallPhone ? 14 : 20);
+    final double fontSize = isTablet ? 26 : (isSmallPhone ? 20 : 22);
+    final double buttonSize = isTablet ? 65 : (isSmallPhone ? 48 : 55);
+    final double iconSize = isTablet ? 32 : (isSmallPhone ? 24 : 28);
+    final double gap = isSmallPhone ? 10 : 15;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
@@ -252,8 +255,8 @@ class AzkarCard extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(width: 15),
-              
+              SizedBox(width: gap),
+
               // 2. زر التسبيح (العداد الرئيسي) - يستخدم Expanded ليملأ المساحة
               Expanded(
                 child: ElevatedButton(
@@ -265,19 +268,23 @@ class AzkarCard extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
                   ),
-                  child: Text(
-                    isCompleted ? 'إعادة التعيين' : 'تسبيح',
-                    style: TextStyle(
-                      // حجم خط نسبي
-                      fontSize: isTablet ? 22 : 18, 
-                      color: Colors.white, 
-                      fontWeight: FontWeight.bold
+                  // يصغّر النص عند الحاجة بدل أن ينكسر على سطرين
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      isCompleted ? 'إعادة التعيين' : 'تسبيح',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: isTablet ? 22 : 18,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
               ),
 
-              const SizedBox(width: 15),
+              SizedBox(width: gap),
 
               // 3. عرض العداد المتبقي - يستخدم حجمًا ثابتًا نسبيًا
               Container(
@@ -289,13 +296,16 @@ class AzkarCard extends StatelessWidget {
                   color: isCompleted ? Colors.grey : primaryColor, 
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
-                  remainingCount.toString(),
-                  style: TextStyle(
-                    // حجم خط نسبي
-                    fontSize: isTablet ? 26 : 22,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                padding: const EdgeInsets.all(4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    remainingCount.toString(),
+                    style: TextStyle(
+                      fontSize: isTablet ? 26 : (isSmallPhone ? 20 : 22),
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
