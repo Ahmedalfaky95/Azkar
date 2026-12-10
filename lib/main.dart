@@ -1,54 +1,52 @@
 // main.dart
 import 'package:flutter/material.dart';
-// import 'package:google_fonts/google_fonts.dart'; // <--- (1) إضافة حزمة الخطوط
-// تأكد أن المسارات التالية صحيحة
 import 'package:azkar/Splash.dart';
-import 'package:azkar/View/Home.dart'; 
-
+import 'package:azkar/View/Home.dart';
 
 void main() {
   runApp(MyApp());
 }
 
 class MyApp extends StatelessWidget {
-  //static String title;
   static const Color primaryCustomColor = Color.fromARGB(255, 110, 131, 110);
-  
+
+  /// أقصى تكبير لخط النظام نسمح به حتى لا تتكسّر الواجهات
+  /// (يبقى التكبير مسموحًا حتى 130% لمن يحتاجه).
+  static const double maxTextScale = 1.3;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      // (2) تفعيل الاتجاه من اليمين إلى اليسار بشكل عام للتطبيق
+      // الاتجاه من اليمين إلى اليسار + ضبط تكبير الخط لكل الأجهزة
       builder: (context, child) {
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: child!,
+        final mediaQuery = MediaQuery.of(context);
+        return MediaQuery(
+          data: mediaQuery.copyWith(
+            textScaler: mediaQuery.textScaler.clamp(
+              minScaleFactor: 0.85,
+              maxScaleFactor: maxTextScale,
+            ),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: child!,
+          ),
         );
       },
       debugShowCheckedModeBanner: false,
       title: 'أذكار المسلم',
-      
-      // تخصيص الثيم الخاص بالتطبيق
       theme: ThemeData(
-        // تطبيق اللون الأساسي
-        primaryColor: primaryCustomColor, 
-        
-        // (3) تطبيق خط Cairo عبر Google Fonts على الواجهة بالكامل
-        // textTheme: GoogleFonts.cairoTextTheme(Theme.of(context).textTheme),
-
-        // (4) استخدام ColorScheme لضمان تطبيق اللون على ElevatedButton
+        primaryColor: primaryCustomColor,
         colorScheme: ColorScheme.fromSwatch(
-          primarySwatch: Colors.green, // يمكن تركها
+          primarySwatch: Colors.green,
         ).copyWith(
-          primary: primaryCustomColor, // تعيين اللون الأساسي في مخطط الألوان
+          primary: primaryCustomColor,
         ),
-        
         useMaterial3: true,
       ),
-      
-      // تعيين الشاشة الرئيسية والمسارات
-      home: const Splash(), 
+      home: const Splash(),
       routes: {
-        '/Home': (context) => const Home(), 
+        '/Home': (context) => const Home(),
       },
     );
   }
