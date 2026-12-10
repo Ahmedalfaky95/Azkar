@@ -41,6 +41,13 @@ android {
         versionName = flutter.versionName
     }
 
+    // Compress native libraries inside the APK for a much smaller download.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     signingConfigs {
         create("release") {
             if (keystorePropertiesFile.exists()) {
