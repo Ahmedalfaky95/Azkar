@@ -19,15 +19,14 @@ class Splash extends StatefulWidget {
 
 class _SplashState extends State<Splash> with TickerProviderStateMixin {
   // **متغيرات التحكم في الودجت**
-  double _topContainerDivisor = 2; 
-  double _logoSizeDivisor = 1.5; 
-  double _logoOpacity = 0.0; 
-  double _textOpacity = 0.0; 
-  
-  // **التعديل هنا:** المتغير الجديد للتحكم في نصف قطر الزاوية (شكل الشعار)
-  double _logoBorderRadius = 15.0; // يبدأ مربعًا بحواف مستديرة قليلاً
+  bool _moved = false; // هل انتقل النص للأسفل وظهر الشعار؟
+  double _logoSizeDivisor = 1.5;
+  double _logoOpacity = 0.0;
+  double _textOpacity = 0.0;
 
   late AnimationController _controller;
+  Timer? _morphTimer;
+  Timer? _navigateTimer;
 
   @override
   void initState() {
@@ -42,35 +41,27 @@ class _SplashState extends State<Splash> with TickerProviderStateMixin {
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
-    )..addListener(() {
-      // تحديث شفافية النص بشكل تدريجي مع بدء الحركة
-      setState(() {
-        _textOpacity = 1.0;
-      });
-    })
-      // التحكم في تسلسل الحركة والانتقال بعد انتهاء الـ Animation
-      ..addStatusListener((status) {
+    )..addStatusListener((status) {
         if (status == AnimationStatus.forward) {
-          // بعد 1 ثانية (تأخير) يتم تشغيل الحركة الثانية (التحول إلى دائرة)
-          Future.delayed(const Duration(milliseconds: 1000), () {
-            // نحتاج إلى الوصول إلى الـ context هنا للحصول على screenWidth
-            final double screenWidth = MediaQuery.of(context).size.width;
-
+          // إظهار النص تدريجيًا مع بدء الحركة
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() => _textOpacity = 1.0);
+          });
+          // بعد 1 ثانية: ينزل النص، ويظهر الشعار ويتحول إلى دائرة
+          _morphTimer = Timer(const Duration(milliseconds: 1000), () {
+            if (!mounted) return;
             setState(() {
-              _topContainerDivisor = 1.06; // انخفاض الحاوية العلوية
-              _logoSizeDivisor = 2; // تكبير الشعار
-              _logoOpacity = 1; // إظهار الشعار
-              
-              // 💡 التعديل المتجاوب: نصف قطر الدائرة = نصف حجم الشعار المتحول
-              // حجم الشعار المتحول هو: screenWidth / _logoSizeDivisor (والذي هو 2)
-              _logoBorderRadius = (screenWidth / _logoSizeDivisor) / 2; // نصف القطر لجعله دائرة
+              _moved = true;
+              _logoSizeDivisor = 2;
+              _logoOpacity = 1;
             });
           });
         }
         if (status == AnimationStatus.completed) {
           // الانتقال إلى الشاشة التالية بعد اكتمال الحركة الإجمالية
-          Future.delayed(const Duration(milliseconds: 1000), () {
-              Navigator.pushReplacement(context, PageTransition(const SecondPage()));
+          _navigateTimer = Timer(const Duration(milliseconds: 1000), () {
+            if (!mounted) return;
+            Navigator.pushReplacement(context, PageTransition(const SecondPage()));
           });
         }
       });
@@ -80,6 +71,8 @@ class _SplashState extends State<Splash> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _morphTimer?.cancel();
+    _navigateTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -94,23 +87,24 @@ class _SplashState extends State<Splash> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final Size screenSize = MediaQuery.of(context).size;
-    final double screenWidth = screenSize.width;
-    final double screenHeight = screenSize.height;
+    // حجم الشعار يُحسب من البُعد الأصغر للشاشة، فيبقى داخلها
+    // في الوضع الأفقي والأجهزة اللوحية.
+    final double logoSize = screenSize.shortestSide / _logoSizeDivisor;
+    // مربع بحواف مستديرة في البداية، ثم دائرة كاملة
+    final double logoBorderRadius = _moved ? logoSize / 2 : 15.0;
 
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 110, 131, 110),
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              // 1. حاوية متحركة لتغيير ارتفاع الجزء العلوي
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 2000),
-                curve: Curves.fastLinearToSlowEaseIn,
-                height: screenHeight / _topContainerDivisor,
-              ),
-              // 2. نص 'أذكار المسلم' يظهر تدريجياً
-              AnimatedOpacity(
+      body: SafeArea(
+        child: Stack(
+          children: [
+            // 1. نص 'أذكار المسلم': يبدأ تحت المنتصف ثم ينزل لأسفل الشاشة
+            // (AnimatedAlign يضمن بقاءه داخل الشاشة في كل المقاسات)
+            AnimatedAlign(
+              duration: const Duration(milliseconds: 2000),
+              curve: Curves.fastLinearToSlowEaseIn,
+              alignment: _moved ? const Alignment(0, 0.9) : const Alignment(0, 0.1),
+              child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 1000),
                 opacity: _textOpacity,
                 child: Text(
@@ -118,44 +112,39 @@ class _SplashState extends State<Splash> with TickerProviderStateMixin {
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    // استخدام دالة لحجم الخط المتجاوب
-                    fontSize: _getResponsiveFontSize(screenWidth, 30),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Center(
-            // 3. حاوية متحركة للشعار تظهر في المنتصف (تتغير من مربع لدائرة)
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 2000),
-              curve: Curves.fastLinearToSlowEaseIn,
-              opacity: _logoOpacity,
-              // **الودجيت المتحرك الرئيسي:**
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 2000),
-                curve: Curves.fastLinearToSlowEaseIn,
-                // استخدام العرض كنسبة مئوية
-                height: screenWidth / _logoSizeDivisor,
-                width: screenWidth / _logoSizeDivisor,
-                alignment: Alignment.center,
-                // **التعديل هنا:** استخدام _logoBorderRadius المتحول
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(_logoBorderRadius), // يستخدم القيمة المتحولة
-                ),
-                // استخدام ClipRRect لقص الصورة بنفس شكل الـ BoxDecoration
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(_logoBorderRadius), // يستخدم القيمة المتحولة
-                  child: Image.asset(
-                    'images/Logo.png',
-                    fit: BoxFit.contain,
+                    fontSize: _getResponsiveFontSize(screenSize.width, 30),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+            Center(
+              // 2. الشعار يظهر في المنتصف ويتحول من مربع إلى دائرة
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 2000),
+                curve: Curves.fastLinearToSlowEaseIn,
+                opacity: _logoOpacity,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 2000),
+                  curve: Curves.fastLinearToSlowEaseIn,
+                  height: logoSize,
+                  width: logoSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(logoBorderRadius),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(logoBorderRadius),
+                    child: Image.asset(
+                      'images/Logo.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -226,7 +215,11 @@ class SecondPage extends StatelessWidget {
                   MediaQuery.of(context).padding.vertical -
                   40,
             ),
-            child: Column(
+            child: Center(
+              child: ConstrainedBox(
+              // عرض مريح للنص في الأجهزة اللوحية
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -236,6 +229,8 @@ class SecondPage extends StatelessWidget {
                 SizedBox(height: _getResponsiveSpacing(screenSize.height)),
                 _buildButtonSection(context),
               ],
+            ),
+            ),
             ),
           ),
         ),
@@ -248,7 +243,9 @@ class SecondPage extends StatelessWidget {
   /// وظيفتها: بناء ويدجت الشعار الدائري.
   Widget _buildLogoSection(Size screenSize, bool isSmallScreen) {
     // تحديد حجم الشعار بناءً على عرض الشاشة كنسبة مئوية
-    final double logoSize = screenSize.width * (isSmallScreen ? 0.4 : (screenSize.width > 600 ? 0.3 : 0.5));
+    // يُحسب من البُعد الأصغر حتى لا يكبر الشعار أكثر من اللازم في الوضع الأفقي
+    final double shortestSide = screenSize.shortestSide;
+    final double logoSize = shortestSide * (isSmallScreen ? 0.4 : (shortestSide > 600 ? 0.35 : 0.5));
 
     return AnimatedOpacity(
       opacity: 1.0,
@@ -295,6 +292,7 @@ class SecondPage extends StatelessWidget {
 
   List<Widget> _buildDescriptionTexts(bool isSmallScreen, bool isLargeScreen) {
     final double fontSize = isSmallScreen ? 16 : (isLargeScreen ? 22 : 20);
+    if (appDescription.trim().isEmpty) return const [];
     return appDescription.split('and').map((part) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
