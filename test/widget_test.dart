@@ -11,6 +11,7 @@ import 'package:azkar/View/azkar_service.dart';
 import 'package:azkar/main.dart';
 import 'package:azkar/model/models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 
 const Map<String, Size> deviceSizes = {
@@ -67,6 +68,10 @@ Future<void> scrollThrough(WidgetTester tester, Finder scrollable) async {
 }
 
 void main() {
+  // يمسح ملفات الأصول المخزّنة من اختبار سابق، حتى لا ينتظر الاختبار التالي
+  // نتيجة تحميل قديمة لن تكتمل.
+  setUp(() => rootBundle.clear());
+
   for (final entry in deviceSizes.entries) {
     for (final scale in textScales) {
       final label = '${entry.key} @ text x$scale';
