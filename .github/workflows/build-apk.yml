@@ -33,6 +33,10 @@ jobs:
 
       - run: flutter pub get
 
+      # Layout tests: every screen on small/large phones, landscape and tablets,
+      # with normal and enlarged system font. The APK is only published if they pass.
+      - run: flutter test
+
       - name: Set up release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
