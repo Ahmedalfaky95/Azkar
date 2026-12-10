@@ -97,6 +97,15 @@ void main() {
               () => Future<void>.delayed(const Duration(milliseconds: 50)));
           await tester.pump();
         }
+        if (find.byType(CategoryCard).evaluate().isEmpty) {
+          final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
+          debugPrint('DIAG progress=${find.byType(CircularProgressIndicator).evaluate().length} '
+              'maxScroll=${scrollable.position.maxScrollExtent} '
+              'viewport=${scrollable.position.viewportDimension} '
+              'texts=${find.byType(Text).evaluate().map((e) => (e.widget as Text).data).toList()}');
+          await scrollThrough(tester, find.byType(CustomScrollView));
+          debugPrint('DIAG after scroll cards=${find.byType(CategoryCard).evaluate().length}');
+        }
         expect(find.byType(CategoryCard), findsWidgets);
         await scrollThrough(tester, find.byType(CustomScrollView));
         expect(tester.takeException(), isNull);
