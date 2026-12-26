@@ -1,6 +1,22 @@
 # أذكار المسلم — Azkar
 
-**أذكار المسلم** تطبيق مجاني وبلا إعلانات يجمع أذكار اليوم والليلة في مكان واحد: أذكار الصباح، وأذكار المساء، وأذكار بعد الصلاة، وأذكار النوم، وأذكار أخرى. يعرض كل ذكر مع فضله وعدد مرات تكراره، ويعدّ التكرار بلمسة واحدة مع نسبة الإنجاز، ويعمل دون إنترنت لأن الأذكار محفوظة داخل التطبيق.
+**أذكار المسلم** تطبيق مجاني وبلا إعلانات يجمع أذكار اليوم والليلة وأدعية القرآن والسنة في مكان واحد: ٢٤ قسمًا و٢٣٥ ذكرًا ودعاءً، مع كل واحد منها مصدره ورقمه ودرجته. يعدّ التكرار بلمسة واحدة، ويحفظ تقدّم اليوم والمفضلة، ويذكّرك بالأذكار في الأوقات التي تختارها، ويعمل دون إنترنت.
+
+## الأقسام
+
+- **أذكار اليوم والليلة:** الصباح، المساء، بعد الصلاة، النوم، الاستيقاظ.
+- **العبادات:** أدعية الصلاة، الأذان والمسجد، الطهارة والوضوء، الصيام ورمضان، الحج والعمرة.
+- **الدعاء والذكر:** الاستغفار، التسبيح، الصلاة على النبي ﷺ، أدعية من القرآن، أدعية نبوية جامعة.
+- **الحياة اليومية:** المنزل، الطعام، اللباس، السفر، المطر والريح، المجالس والمناسبات.
+- **الشدائد والمرض:** الكرب والهم، المرض والرقية، الجنائز والعزاء.
+
+## منهج اختيار الأذكار
+
+- ما كان في صحيح البخاري أو مسلم وُصف بالصحيح.
+- ما كان في غيرهما لم يُدرج إلا إذا صحّحه الشيخ الألباني أو حسّنه، والحكم مذكور مع الذكر.
+- قوبلت نصوص الأحاديث الواردة في الكتب الستة آليًا بنصوصها الرقمية، وقوبلت الآيات بين نسختين رقميتين من الرسم العثماني.
+- ترقيم صحيح مسلم هو ترقيم محمد فؤاد عبد الباقي.
+- من وجد خطأ فليفتح [Issue](https://github.com/Ahmedalfaky95/Azkar/issues) جزاه الله خيرًا.
 
 ## أهداف التطبيق
 
@@ -11,7 +27,7 @@
 
 ---
 
-**Azkar** is a free, ad-free app that gathers the daily Muslim remembrances (adhkar) in one place: morning, evening, after-prayer, before-sleep and other adhkar. Each dhikr is shown with its virtue and how many times to repeat it, a one-tap counter tracks your progress, and the app works fully offline because all adhkar are stored inside it.
+**Azkar** is a free, ad-free app that gathers daily remembrances (adhkar) and supplications from the Quran and Sunnah: 24 sections and 235 entries, each shown with its source, hadith number and grading. It has a one-tap counter, daily progress, scheduled reminders, favorites, search, adjustable text size and a dark theme, and works fully offline.
 
 ### Goals
 
@@ -25,3 +41,11 @@
 ## 📲 التحميل / Download
 
 - **أندرويد (تحميل مباشر) / Android (direct download):** https://github.com/Ahmedalfaky95/Azkar/releases/latest/download/azkar.apk
+
+---
+
+## الخطوط والمصادر الرقمية / Credits
+
+- Fonts (SIL Open Font License): Tajawal, Amiri, Amiri Quran.
+- Reminder voice clips generated with [Supertonic](https://github.com/supertone-inc/supertonic) (MIT).
+- Digital texts used for checking: [hadith-api](https://github.com/fawazahmed0/hadith-api), [quran-api](https://github.com/fawazahmed0/quran-api).

@@ -1,367 +1,237 @@
 import 'dart:async';
+
 import 'package:azkar/Controller/MyButton.dart';
+import 'package:azkar/Controller/app_settings.dart';
 import 'package:azkar/View/Home.dart';
+import 'package:azkar/View/pattern_background.dart';
+import 'package:azkar/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
-// --------------------------------------------------------------------------
-// 1. Splash Widget (شاشة البداية) - **تم تعديل هذا القسم**
-// --------------------------------------------------------------------------
-
-/// **Splash Widget**
-///
-/// شاشة البداية المتحركة مع شعار ينتقل من الشكل المربع إلى الدائري.
+/// شاشة البداية: يظهر الشعار والاسم ثم ينتقل التطبيق تلقائيًا.
+/// تظهر الشاشة الترحيبية في أول تشغيل فقط.
 class Splash extends StatefulWidget {
   const Splash({super.key});
 
   @override
-  _SplashState createState() => _SplashState();
+  State<Splash> createState() => _SplashState();
 }
 
-class _SplashState extends State<Splash> with TickerProviderStateMixin {
-  // **متغيرات التحكم في الودجت**
-  bool _moved = false; // هل انتقل النص للأسفل وظهر الشعار؟
-  double _logoSizeDivisor = 1.5;
-  double _logoOpacity = 0.0;
-  double _textOpacity = 0.0;
+class _SplashState extends State<Splash> {
+  static const Duration _morph = Duration(milliseconds: 2000);
 
-  late AnimationController _controller;
-  Timer? _morphTimer;
-  Timer? _navigateTimer;
+  // يبدأ الشعار مربعًا بحواف مستديرة، ثم يتحول إلى دائرة وينزل الاسم أسفله.
+  bool _textVisible = false;
+  bool _moved = false;
+  final List<Timer> _timers = <Timer>[];
 
   @override
   void initState() {
     super.initState();
-    _initializeAnimations();
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (mounted) setState(() => _textVisible = true);
+    });
+    _timers
+      ..add(Timer(const Duration(milliseconds: 700), () {
+        if (mounted) setState(() => _moved = true);
+      }))
+      ..add(Timer(const Duration(milliseconds: 3000), _openNext));
   }
 
-  /// **دالة _initializeAnimations**
-  ///
-  /// تبدأ الرسوم المتحركة وتتحكم في تسلسل الحركات والانتقال.
-  void _initializeAnimations() {
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 3),
-    )..addStatusListener((status) {
-        if (status == AnimationStatus.forward) {
-          // إظهار النص تدريجيًا مع بدء الحركة
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) setState(() => _textOpacity = 1.0);
-          });
-          // بعد 1 ثانية: ينزل النص، ويظهر الشعار ويتحول إلى دائرة
-          _morphTimer = Timer(const Duration(milliseconds: 1000), () {
-            if (!mounted) return;
-            setState(() {
-              _moved = true;
-              _logoSizeDivisor = 2;
-              _logoOpacity = 1;
-            });
-          });
-        }
-        if (status == AnimationStatus.completed) {
-          // الانتقال إلى الشاشة التالية بعد اكتمال الحركة الإجمالية
-          _navigateTimer = Timer(const Duration(milliseconds: 1000), () {
-            if (!mounted) return;
-            Navigator.pushReplacement(context, PageTransition(const SecondPage()));
-          });
-        }
-      });
-
-    _controller.forward();
+  void _openNext() {
+    if (!mounted) return;
+    final Widget next =
+        AppSettings.instance.welcomeSeen ? const Home() : const SecondPage();
+    Navigator.of(context).pushReplacement(FadeRoute(next));
   }
 
   @override
   void dispose() {
-    _morphTimer?.cancel();
-    _navigateTimer?.cancel();
-    _controller.dispose();
+    for (final Timer timer in _timers) {
+      timer.cancel();
+    }
     super.dispose();
-  }
-
-  /// **دالة _getResponsiveFontSize**
-  double _getResponsiveFontSize(double screenWidth, double baseSize) {
-    if (screenWidth < 360) return baseSize * 0.8;
-    if (screenWidth > 600) return baseSize * 1.2;
-    return baseSize;
   }
 
   @override
   Widget build(BuildContext context) {
-    final Size screenSize = MediaQuery.of(context).size;
-    // حجم الشعار يُحسب من البُعد الأصغر للشاشة، فيبقى داخلها
-    // في الوضع الأفقي والأجهزة اللوحية.
-    final double logoSize = screenSize.shortestSide / _logoSizeDivisor;
-    // مربع بحواف مستديرة في البداية، ثم دائرة كاملة
-    final double logoBorderRadius = _moved ? logoSize / 2 : 15.0;
+    final double shortest = MediaQuery.sizeOf(context).shortestSide;
+    final double logoSize = shortest / (_moved ? 2 : 1.5);
+    final double radius = _moved ? logoSize / 2 : 15;
 
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 110, 131, 110),
-      body: SafeArea(
-        child: Stack(
-          children: [
-            // 1. نص 'أذكار المسلم': يبدأ تحت المنتصف ثم ينزل لأسفل الشاشة
-            // (AnimatedAlign يضمن بقاءه داخل الشاشة في كل المقاسات)
-            AnimatedAlign(
-              duration: const Duration(milliseconds: 2000),
-              curve: Curves.fastLinearToSlowEaseIn,
-              alignment: _moved ? const Alignment(0, 0.9) : const Alignment(0, 0.1),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 1000),
-                opacity: _textOpacity,
-                child: Text(
-                  'أذكار المسلم',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: _getResponsiveFontSize(screenSize.width, 30),
+      body: _PatternBackground(
+        child: SafeArea(
+          child: Stack(
+            children: <Widget>[
+              AnimatedAlign(
+                duration: _morph,
+                curve: Curves.fastLinearToSlowEaseIn,
+                alignment:
+                    _moved ? const Alignment(0, 0.9) : const Alignment(0, 0.1),
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 700),
+                  opacity: _textVisible ? 1 : 0,
+                  child: Text(
+                    'أذكار المسلم',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: shortest < 360 ? 24 : 30,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Center(
-              // 2. الشعار يظهر في المنتصف ويتحول من مربع إلى دائرة
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 2000),
-                curve: Curves.fastLinearToSlowEaseIn,
-                opacity: _logoOpacity,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 2000),
+              Center(
+                child: AnimatedOpacity(
+                  duration: _morph,
                   curve: Curves.fastLinearToSlowEaseIn,
-                  height: logoSize,
-                  width: logoSize,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(logoBorderRadius),
+                  opacity: _moved ? 1 : 0,
+                  child: AnimatedContainer(
+                    duration: _morph,
+                    curve: Curves.fastLinearToSlowEaseIn,
+                    width: logoSize,
+                    height: logoSize,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(radius),
+                    ),
+                    child: Image.asset('images/Logo.png', fit: BoxFit.contain),
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(logoBorderRadius),
-                    child: Image.asset(
-                      'images/Logo.png',
-                      fit: BoxFit.contain,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// انتقال بتلاشٍ هادئ بين الشاشات.
+class FadeRoute extends PageRouteBuilder<void> {
+  FadeRoute(Widget page)
+      : super(
+          transitionDuration: const Duration(milliseconds: 450),
+          pageBuilder: (BuildContext context, Animation<double> animation,
+                  Animation<double> secondaryAnimation) =>
+              page,
+          transitionsBuilder: (BuildContext context,
+                  Animation<double> animation,
+                  Animation<double> secondaryAnimation,
+                  Widget child) =>
+              FadeTransition(opacity: animation, child: child),
+        );
+}
+
+/// الشاشة الترحيبية (أول تشغيل).
+class SecondPage extends StatelessWidget {
+  const SecondPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: _PatternBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) =>
+                SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 24,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const _RoundLogo(size: 160),
+                          const SizedBox(height: 28),
+                          const Text(
+                            'الأذكار المأثورة بين يديك بسهولة ويُسر لتطمئن الروح',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              height: 1.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'كل ذكر مع مصدره ودرجته، ويعمل التطبيق دون إنترنت وبلا إعلانات.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 16,
+                              height: 1.7,
+                            ),
+                          ),
+                          const SizedBox(height: 32),
+                          MyButton(
+                            title: 'تصفح الأذكار',
+                            onPressed: () {
+                              AppSettings.instance.markWelcomeSeen();
+                              Navigator.of(context)
+                                  .pushReplacement(FadeRoute(const Home()));
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
-// --------------------------------------------------------------------------
-// 2. PageTransition Class (انتقال مخصص) - (كما هو)
-// --------------------------------------------------------------------------
 
-/// **PageTransition Class**
-///
-/// إنشاء انتقال مخصص للصفحات باستخدام تأثير `SizeTransition` من الأسفل إلى الأعلى.
-class PageTransition extends PageRouteBuilder {
-  final Widget page;
+class _PatternBackground extends StatelessWidget {
+  const _PatternBackground({required this.child});
 
-  PageTransition(this.page)
-      : super(
-            pageBuilder: (context, animation, anotherAnimation) => page,
-            transitionDuration: const Duration(milliseconds: 2000),
-            transitionsBuilder: (context, animation, anotherAnimation, child) {
-              animation = CurvedAnimation(
-                curve: Curves.fastLinearToSlowEaseIn,
-                parent: animation,
-              );
-              return Align(
-                alignment: Alignment.bottomCenter,
-                child: SizeTransition(
-                  sizeFactor: animation,
-                  child: page,
-                  axisAlignment: 0,
-                ),
-              );
-            },
-          );
-}
-
-// --------------------------------------------------------------------------
-// 3. SecondPage Widget (الشاشة الترحيبية) - (تم تحسين حجم الشعار)
-// --------------------------------------------------------------------------
-
-/// **SecondPage Widget**
-///
-/// الشاشة الترحيبية بعد شاشة البداية.
-class SecondPage extends StatelessWidget {
-  final String appDescription =
-  "";
-
-  const SecondPage({super.key});
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final Size screenSize = MediaQuery.of(context).size;
-    final bool isSmallScreen = screenSize.width < 360;
-    final bool isLargeScreen = screenSize.width > 600;
-
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 110, 131, 110),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.symmetric(
-            horizontal: _getResponsivePadding(screenSize.width),
-            vertical: 20,
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              // حساب الحد الأدنى للارتفاع لملء الشاشة إذا كانت المحتويات قصيرة
-              minHeight: screenSize.height -
-                  MediaQuery.of(context).padding.vertical -
-                  40,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-              // عرض مريح للنص في الأجهزة اللوحية
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _buildLogoSection(screenSize, isSmallScreen), // الشعار الدائري
-                SizedBox(height: _getResponsiveSpacing(screenSize.height)),
-                _buildTextContentSection(isSmallScreen, isLargeScreen),
-                SizedBox(height: _getResponsiveSpacing(screenSize.height)),
-                _buildButtonSection(context),
-              ],
-            ),
-            ),
-            ),
-          ),
+    return ColoredBox(
+      color: AppTheme.cobalt,
+      child: CustomPaint(
+        painter: StarPatternPainter(
+          color: Colors.white.withValues(alpha: 0.05),
+          cell: 72,
         ),
+        child: SizedBox.expand(child: child),
       ),
     );
   }
+}
 
-  /// **دالة _buildLogoSection**
-  ///
-  /// وظيفتها: بناء ويدجت الشعار الدائري.
-  Widget _buildLogoSection(Size screenSize, bool isSmallScreen) {
-    // تحديد حجم الشعار بناءً على عرض الشاشة كنسبة مئوية
-    // يُحسب من البُعد الأصغر حتى لا يكبر الشعار أكثر من اللازم في الوضع الأفقي
-    final double shortestSide = screenSize.shortestSide;
-    final double logoSize = shortestSide * (isSmallScreen ? 0.4 : (shortestSide > 600 ? 0.35 : 0.5));
+/// الشعار الدائري كما هو، دون إطار أو تصغير.
+class _RoundLogo extends StatelessWidget {
+  const _RoundLogo({required this.size});
 
-    return AnimatedOpacity(
-      opacity: 1.0,
-      duration: const Duration(milliseconds: 2000),
-      child: Container(
-        width: logoSize,
-        height: logoSize,
-        // **كما هو:** الشعار هنا دائري (CircleShape)
-        decoration: const BoxDecoration(
-          color: Colors.blueGrey,
-          shape: BoxShape.circle,
-        ),
-        child: ClipOval( // قص الصورة الداخلية لتناسب الشكل الدائري
-          child: Image.asset(
-            'images/Logo.png',
-            fit: BoxFit.cover,
-          ),
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipOval(
+      child: ColoredBox(
+        color: Colors.white,
+        child: Image.asset(
+          'images/Logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
         ),
       ),
     );
-  }
-
-  /// الدوال المساعدة الأخرى (لم يتم تعديلها)
-  // ...
-  Widget _buildTextContentSection(bool isSmallScreen, bool isLargeScreen) {
-    return Column(
-      children: [
-        Text(
-                "الأذكار المأثورة بين يديك بسهولة ويُسر لتطمئن الروح",
-
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            // استخدام قيم نسبية لحجم الخط
-            fontSize: isSmallScreen ? 20 : (isLargeScreen ? 30 : 25),
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 16),
-        ..._buildDescriptionTexts(isSmallScreen, isLargeScreen),
-      ],
-    );
-  }
-
-  List<Widget> _buildDescriptionTexts(bool isSmallScreen, bool isLargeScreen) {
-    final double fontSize = isSmallScreen ? 16 : (isLargeScreen ? 22 : 20);
-    if (appDescription.trim().isEmpty) return const [];
-    return appDescription.split('and').map((part) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Text(
-          part.trim(),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: fontSize,
-            color: Colors.white70,
-          ),
-        ),
-      );
-    }).toList();
-  }
-
-  Widget _buildButtonSection(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: _getResponsiveButtonPadding(
-            MediaQuery.of(context).size.width),
-      ),
-      child: MyButton(
-        color: Colors.black,
-        
-        title: 'تصفح الأذكار ',
-        onPressed: () {
-          // الانتقال إلى شاشة Home باستخدام مؤثر SlideTransition
-          Navigator.of(context).push(
-            PageRouteBuilder(
-              pageBuilder: (context, animation, secondaryAnimation) =>
-                  const Home(),
-              transitionsBuilder:
-                  (context, animation, secondaryAnimation, child) {
-                const begin = Offset(1.0, 0.0);
-                const end = Offset.zero;
-                const curve = Curves.easeInOut;
-
-                final tween = Tween(begin: begin, end: end);
-                final offsetAnimation = animation.drive(
-                  tween.chain(CurveTween(curve: curve)),
-                );
-
-                return SlideTransition(
-                  position: offsetAnimation,
-                  child: child,
-                );
-              },
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  double _getResponsivePadding(double screenWidth) {
-    if (screenWidth < 360) return 16;
-    if (screenWidth > 600) return 40;
-    return 24;
-  }
-
-  double _getResponsiveSpacing(double screenHeight) {
-    if (screenHeight < 600) return 20;
-    if (screenHeight > 800) return 50;
-    return 30;
-  }
-
-  double _getResponsiveButtonPadding(double screenWidth) {
-    if (screenWidth < 360) return 20;
-    if (screenWidth > 600) return 100;
-    return 50;
   }
 }
