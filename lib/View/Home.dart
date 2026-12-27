@@ -1,11 +1,12 @@
 import 'package:azkar/Controller/app_settings.dart';
 import 'package:azkar/Controller/reminder_controller.dart';
+import 'package:azkar/Controller/update_service.dart';
 import 'package:azkar/View/Details.dart';
 import 'package:azkar/View/Favorites.dart';
 import 'package:azkar/View/Reminders.dart';
 import 'package:azkar/View/azkar_service.dart';
-import 'package:azkar/View/pattern_background.dart';
 import 'package:azkar/View/settings_sheet.dart';
+import 'package:azkar/View/update_dialog.dart';
 import 'package:azkar/model/models.dart';
 import 'package:azkar/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -30,7 +31,21 @@ class _HomeState extends State<Home> {
     _pending.addListener(_openFromNotification);
     WidgetsBinding.instance
         .addPostFrameCallback((Duration _) => _openFromNotification());
+    _checkForUpdate();
   }
+
+  /// يخبر المستخدم بالإصدار الجديد إن وُجد، دون مقاطعته أثناء القراءة.
+  Future<void> _checkForUpdate() async {
+    final AppUpdate? update = await UpdateService.instance.checkOnOpen();
+    if (update == null || !mounted) return;
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      await showUpdateDialog(context, update);
+    } else {
+      _waitingUpdate = update;
+    }
+  }
+
+  AppUpdate? _waitingUpdate;
 
   @override
   void dispose() {
@@ -63,10 +78,15 @@ class _HomeState extends State<Home> {
     return 'sleep';
   }
 
-  void _open(Widget page) {
-    Navigator.of(context).push(
+  Future<void> _open(Widget page) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (BuildContext context) => page),
     );
+    // وصل خبر التحديث والمستخدم في شاشة أخرى، فيظهر بعد عودته.
+    final AppUpdate? update = _waitingUpdate;
+    if (update == null || !mounted) return;
+    _waitingUpdate = null;
+    await showUpdateDialog(context, update);
   }
 
   @override
@@ -204,163 +224,158 @@ class _Header extends StatelessWidget {
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
       child: ColoredBox(
         color: AppTheme.cobalt,
-        child: CustomPaint(
-          painter: StarPatternPainter(
-            color: Colors.white.withValues(alpha: 0.05),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            side,
+            MediaQuery.paddingOf(context).top + 14,
+            side,
+            22,
           ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              side,
-              MediaQuery.paddingOf(context).top + 14,
-              side,
-              22,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    const Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          'أذكار المسلم',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  const Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        'أذكار المسلم',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                    IconButton(
-                      onPressed: onReminders,
-                      tooltip: 'التذكيرات',
-                      color: Colors.white,
-                      icon: const Icon(Icons.notifications_rounded),
-                    ),
-                    IconButton(
-                      onPressed: onFavorites,
-                      tooltip: 'المفضلة',
-                      color: Colors.white,
-                      icon: const Icon(Icons.bookmarks_rounded),
-                    ),
-                    IconButton(
-                      onPressed: onSettings,
-                      tooltip: 'الإعدادات',
-                      color: Colors.white,
-                      icon: const Icon(Icons.tune_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Material(
-                  color: Colors.white.withValues(alpha: 0.12),
+                  ),
+                  IconButton(
+                    onPressed: onReminders,
+                    tooltip: 'التذكيرات',
+                    color: Colors.white,
+                    icon: const Icon(Icons.notifications_rounded),
+                  ),
+                  IconButton(
+                    onPressed: onFavorites,
+                    tooltip: 'المفضلة',
+                    color: Colors.white,
+                    icon: const Icon(Icons.bookmarks_rounded),
+                  ),
+                  IconButton(
+                    onPressed: onSettings,
+                    tooltip: 'الإعدادات',
+                    color: Colors.white,
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Material(
+                color: Colors.white.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  onTap: onSearch,
                   borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    onTap: onSearch,
-                    borderRadius: BorderRadius.circular(14),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 13,
-                      ),
-                      child: Row(
-                        children: <Widget>[
-                          const Icon(Icons.search_rounded, color: Colors.white),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'ابحث في الأذكار والأدعية',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 15,
-                                color: Colors.white.withValues(alpha: 0.85),
-                              ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 13,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(Icons.search_rounded, color: Colors.white),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'ابحث في الأذكار والأدعية',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: Colors.white.withValues(alpha: 0.85),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                Material(
-                  color: AppTheme.porcelain,
+              ),
+              const SizedBox(height: 14),
+              Material(
+                color: AppTheme.porcelain,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  key: const ValueKey<String>('suggestion'),
+                  onTap: onSuggestion,
                   borderRadius: BorderRadius.circular(18),
-                  child: InkWell(
-                    key: const ValueKey<String>('suggestion'),
-                    onTap: onSuggestion,
-                    borderRadius: BorderRadius.circular(18),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: <Widget>[
-                          Icon(
-                            suggestion.icon,
-                            size: 38,
-                            color: AppTheme.tulip,
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  suggestion.title,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    height: 1.4,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppTheme.ink,
-                                  ),
-                                ),
-                                Text(
-                                  status,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    height: 1.5,
-                                    color: AppTheme.ink,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: <Widget>[
-                                SizedBox.expand(
-                                  child: CircularProgressIndicator(
-                                    value: suggestion.progress,
-                                    strokeWidth: 4,
-                                    color: AppTheme.tulip,
-                                    backgroundColor: AppTheme.ink
-                                        .withValues(alpha: 0.18),
-                                  ),
-                                ),
-                                Icon(
-                                  done == total
-                                      ? Icons.check_rounded
-                                      : Icons.arrow_forward_rounded,
-                                  size: 20,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          suggestion.icon,
+                          size: 38,
+                          color: AppTheme.tulip,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                suggestion.title,
+                                style: const TextStyle(
+                                  fontSize: 20,
+                                  height: 1.4,
+                                  fontWeight: FontWeight.w700,
                                   color: AppTheme.ink,
                                 ),
-                              ],
-                            ),
+                              ),
+                              Text(
+                                status,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  height: 1.5,
+                                  color: AppTheme.ink,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: <Widget>[
+                              SizedBox.expand(
+                                child: CircularProgressIndicator(
+                                  value: suggestion.progress,
+                                  strokeWidth: 4,
+                                  color: AppTheme.tulip,
+                                  backgroundColor: AppTheme.ink
+                                      .withValues(alpha: 0.18),
+                                ),
+                              ),
+                              Icon(
+                                done == total
+                                    ? Icons.check_rounded
+                                    : Icons.arrow_forward_rounded,
+                                size: 20,
+                                color: AppTheme.ink,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

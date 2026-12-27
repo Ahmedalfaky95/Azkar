@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- التحقق من صدور إصدار جديد -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- إعادة جدولة التذكيرات بعد إعادة تشغيل الجهاز -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application

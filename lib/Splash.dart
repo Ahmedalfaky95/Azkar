@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:azkar/Controller/MyButton.dart';
 import 'package:azkar/Controller/app_settings.dart';
 import 'package:azkar/View/Home.dart';
-import 'package:azkar/View/pattern_background.dart';
 import 'package:azkar/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -59,7 +58,7 @@ class _SplashState extends State<Splash> {
     final double radius = _moved ? logoSize / 2 : 15;
 
     return Scaffold(
-      body: _PatternBackground(
+      body: _SplashBackground(
         child: SafeArea(
           child: Stack(
             children: <Widget>[
@@ -131,7 +130,7 @@ class SecondPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _PatternBackground(
+      body: _SplashBackground(
         child: SafeArea(
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) =>
@@ -194,8 +193,8 @@ class SecondPage extends StatelessWidget {
   }
 }
 
-class _PatternBackground extends StatelessWidget {
-  const _PatternBackground({required this.child});
+class _SplashBackground extends StatelessWidget {
+  const _SplashBackground({required this.child});
 
   final Widget child;
 
@@ -203,13 +202,7 @@ class _PatternBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return ColoredBox(
       color: AppTheme.cobalt,
-      child: CustomPaint(
-        painter: StarPatternPainter(
-          color: Colors.white.withValues(alpha: 0.05),
-          cell: 72,
-        ),
-        child: SizedBox.expand(child: child),
-      ),
+      child: SizedBox.expand(child: child),
     );
   }
 }

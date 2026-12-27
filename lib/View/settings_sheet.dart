@@ -1,4 +1,7 @@
 import 'package:azkar/Controller/app_settings.dart';
+import 'package:azkar/Controller/update_service.dart';
+import 'package:azkar/View/update_dialog.dart';
+import 'package:azkar/app_version.dart';
 import 'package:azkar/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -87,6 +90,9 @@ class SettingsSheet extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
               ),
+              const SizedBox(height: 24),
+              const _Label('الإصدار $appVersion'),
+              if (UpdateService.instance.isSupported) const UpdateTile(),
             ],
           ),
         ),
