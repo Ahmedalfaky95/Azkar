@@ -317,7 +317,7 @@ class _Header extends StatelessWidget {
                         Icon(
                           suggestion.icon,
                           size: 38,
-                          color: AppTheme.tulip,
+                          color: AppTheme.bronze,
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -355,7 +355,7 @@ class _Header extends StatelessWidget {
                                 child: CircularProgressIndicator(
                                   value: suggestion.progress,
                                   strokeWidth: 4,
-                                  color: AppTheme.tulip,
+                                  color: AppTheme.bronze,
                                   backgroundColor: AppTheme.ink
                                       .withValues(alpha: 0.18),
                                 ),

@@ -41,6 +41,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The app is Arabic; drop library translations it never shows.
+        resourceConfigurations.addAll(listOf("ar", "en"))
     }
 
     // Compress native libraries inside the APK for a much smaller download.

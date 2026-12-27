@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 class AppTheme {
   AppTheme._();
 
-  // لوحة مستوحاة من بلاط القاشاني: أزرق كوبالت، وأحمر، على أبيض خزفي.
+  // أزرق كوبالت على أبيض خزفي، مع ذهبي الشعار:
+  // gold فوق الأزرق، وbronze للنصوص والرموز فوق الفاتح.
   static const Color cobalt = Color(0xFF1D4E89);
   static const Color ink = Color(0xFF14243A);
-  static const Color tulip = Color(0xFFC23B2A);
+  static const Color gold = Color(0xFFFCC048);
+  static const Color bronze = Color(0xFFA86C00);
   static const Color porcelain = Color(0xFFFDFEFF);
 
   /// خط الواجهة، وخط الأذكار، وخط الآيات بالرسم العثماني.

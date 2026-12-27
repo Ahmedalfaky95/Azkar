@@ -13,8 +13,8 @@ class MyButton extends StatelessWidget {
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: AppTheme.tulip,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.gold,
+        foregroundColor: AppTheme.ink,
         minimumSize: const Size(220, 52),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(
